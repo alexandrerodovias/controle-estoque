@@ -16,13 +16,22 @@
 <body>
 <header>
  <h1>Controle de <b>estoque</b></h1>
- <div class="who"><span>Você é</span><select id="eu"><option value="">Carregando…</option></select></div>
- <nav><button data-v="s" class="on">Saída</button><button data-v="e">Entrada</button><button data-v="q">Estoque</button><button data-v="h">Últimos</button></nav>
+ <div class="who" id="who" hidden><span id="euNome"></span><button class="sair" id="sair" type="button">Sair</button></div>
+ <nav id="nav" hidden><button data-v="s" class="on">Saída</button><button data-v="e">Entrada</button><button data-v="q">Estoque</button><button data-v="h">Últimos</button></nav>
 </header>
 <main>
  <div id="aviso"></div>
 
- <section id="v-s" class="on"><form class="card" id="fs">
+ <form class="card" id="fLogin" hidden>
+  <b>Entrar</b>
+  <label>Usuário<input id="lUser" autocomplete="username" autocapitalize="none" placeholder="Ex.: estoquista1"></label>
+  <label>Senha<input id="lSenha" type="password" autocomplete="current-password"></label>
+  <div id="lMsg"></div>
+  <button class="btn" id="lBtn">Entrar</button>
+  <span class="mut">O usuário e a senha são criados pelo responsável pelo estoque.</span>
+ </form>
+
+ <section id="v-s"><form class="card" id="fs">
   <label class="foto" id="fb"><input type="file" id="sFoto" accept="image/*" capture="environment"><span id="ft"><b>Tirar foto</b><br><span class="mut">Obrigatória. Toque para abrir a câmera.</span></span></label>
   <label>Tipo de mercadoria<select id="sCat"></select></label>
   <label>Item<select id="sItem"></select></label>
@@ -52,19 +61,15 @@
  </div></section>
 
  <section id="v-h"><div class="card">
-  <p class="mut" style="margin:0">Os 30 registros mais recentes. O histórico completo fica na planilha e as fotos no Google Drive do responsável.</p>
-  <table><thead><tr><th>Data</th><th>Mov.</th><th>Item</th><th class="r">Qtd.</th><th>Quem</th></tr></thead><tbody id="th"></tbody></table>
+  <p class="mut" style="margin:0">Os 30 registros mais recentes. Toque em "ver" para abrir a foto. O histórico completo fica no painel do Supabase.</p>
+  <table><thead><tr><th>Data</th><th>Mov.</th><th>Item</th><th class="r">Qtd.</th><th>Quem</th><th>Foto</th></tr></thead><tbody id="th"></tbody></table>
   <button class="btn ghost" id="recarregar" type="button">Atualizar</button>
  </div></section>
 </main>
+<dialog id="dFoto"><img id="dImg" alt="Foto da retirada"><button class="btn ghost" id="dX" type="button">Fechar</button></dialog>
 
-<dialog id="dCod"><form method="dialog" class="card" id="fCod">
- <b>Código da equipe</b>
- <span class="mut">Peça o código ao responsável pelo estoque. Ele fica salvo neste celular.</span>
- <input id="codigo" autocomplete="off">
- <button class="btn">Entrar</button>
-</form></dialog>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
 </body>

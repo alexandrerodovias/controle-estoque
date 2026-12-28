@@ -37,3 +37,9 @@ td.n{font-weight:600}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 dialog{border:0;padding:0;border-radius:12px;width:min(92vw,420px)}
 dialog::backdrop{background:#000a}
+.sair{background:none;border:1px solid #555;color:#ddd;border-radius:6px;padding:4px 10px;font:14px system-ui,sans-serif;min-height:32px;cursor:pointer}
+[hidden]{display:none!important}
+#dFoto{padding:12px;display:grid;gap:10px}
+#dFoto:not([open]){display:none}
+#dFoto img{max-width:100%;max-height:75vh;border-radius:6px}
+.lnk{background:none;border:0;color:var(--acc);font:inherit;text-decoration:underline;cursor:pointer;padding:0}
