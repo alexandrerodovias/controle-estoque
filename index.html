@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Estoque">
+<title>Controle de estoque</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+ <h1>Controle de <b>estoque</b></h1>
+ <div class="who"><span>Você é</span><select id="eu"><option value="">Carregando…</option></select></div>
+ <nav><button data-v="s" class="on">Saída</button><button data-v="e">Entrada</button><button data-v="q">Estoque</button><button data-v="h">Últimos</button></nav>
+</header>
+<main>
+ <div id="aviso"></div>
+
+ <section id="v-s" class="on"><form class="card" id="fs">
+  <label class="foto" id="fb"><input type="file" id="sFoto" accept="image/*" capture="environment"><span id="ft"><b>Tirar foto</b><br><span class="mut">Obrigatória. Toque para abrir a câmera.</span></span></label>
+  <label>Tipo de mercadoria<select id="sCat"></select></label>
+  <label>Item<select id="sItem"></select></label>
+  <div class="mut" id="sSaldo"></div>
+  <div class="row2"><label>Quantidade<input id="sQtd" type="number" min="1" inputmode="numeric"></label><label>Data<input id="sData" type="date"></label></div>
+  <label>Quem retirou<input id="sQuem" placeholder="Nome de quem recebeu"></label>
+  <label>Observação (opcional)<input id="sObs" placeholder="Setor, frente de serviço, motivo"></label>
+  <div id="sMsg"></div>
+  <button class="btn" id="sBtn">Registrar saída</button>
+ </form></section>
+
+ <section id="v-e"><form class="card" id="fe">
+  <label>Tipo de mercadoria<select id="eCat"></select></label>
+  <label>Item<select id="eItem"></select></label>
+  <div class="mut" id="eSaldo"></div>
+  <div class="row2"><label>Quantidade<input id="eQtd" type="number" min="1" inputmode="numeric"></label><label>Data<input id="eData" type="date"></label></div>
+  <label>Origem<select id="eOrig"><option>Compra</option><option>Contagem inicial</option><option>Devolução</option><option>Ajuste</option></select></label>
+  <label>NF / documento (opcional)<input id="eNf"></label>
+  <label class="foto" id="eb" style="min-height:80px"><input type="file" id="eFoto" accept="image/*"><span id="et" class="mut">Foto da nota (opcional)</span></label>
+  <div id="eMsg"></div>
+  <button class="btn" id="eBtn">Registrar entrada</button>
+ </form></section>
+
+ <section id="v-q"><div class="card">
+  <label>Buscar item<input id="busca" type="search" placeholder="Nome ou código"></label>
+  <table><thead><tr><th>Item</th><th>Un.</th><th class="r">Saldo</th></tr></thead><tbody id="tq"></tbody></table>
+ </div></section>
+
+ <section id="v-h"><div class="card">
+  <p class="mut" style="margin:0">Os 30 registros mais recentes. O histórico completo fica na planilha e as fotos no Google Drive do responsável.</p>
+  <table><thead><tr><th>Data</th><th>Mov.</th><th>Item</th><th class="r">Qtd.</th><th>Quem</th></tr></thead><tbody id="th"></tbody></table>
+  <button class="btn ghost" id="recarregar" type="button">Atualizar</button>
+ </div></section>
+</main>
+
+<dialog id="dCod"><form method="dialog" class="card" id="fCod">
+ <b>Código da equipe</b>
+ <span class="mut">Peça o código ao responsável pelo estoque. Ele fica salvo neste celular.</span>
+ <input id="codigo" autocomplete="off">
+ <button class="btn">Entrar</button>
+</form></dialog>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
