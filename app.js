@@ -4,9 +4,9 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const br = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '';
-  const DOMINIO = '@example.com'; // "estoquista1" vira "estoquista1@example.com"
+  const DOMINIO = window.DOMINIO_USUARIOS || '@alexandrerodovias.github.io'; // "joao" vira um e-mail interno
 
-  let sb = null, eu = null; // eu = {email, nome, papel}
+  let sb = null, eu = null, criando = false; // eu = linha da equipe: {id, usuario, nome, papel, admin}
   let itens = [], saldo = {}, ultimos = [];
   let sFoto = null, eFoto = null; // Blob JPEG
 
@@ -17,6 +17,9 @@
     const m = e && (e.message || e.error_description) || 'Erro desconhecido.';
     if (/row-level security|violates/i.test(m)) return 'Você não tem permissão para esse registro.';
     if (/Invalid login/i.test(m)) return 'Usuário ou senha incorretos.';
+    if (/already registered|already exists/i.test(m)) return 'Esse usuário já existe. Escolha outro.';
+    if (/Signups not allowed/i.test(m)) return 'A criação de contas está desligada no Supabase.';
+    if (/Password should/i.test(m)) return 'A senha precisa ter pelo menos 6 caracteres.';
     return m;
   }
 
@@ -24,44 +27,91 @@
   function aba(v) {
     document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.v === v));
     document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+    if (v === 't' && eu && eu.admin) carregarEquipe();
   }
   document.querySelectorAll('nav button').forEach(b => b.onclick = () => aba(b.dataset.v));
 
-  /* login */
-  function telaLogin(on) {
-    $('fLogin').hidden = !on; $('nav').hidden = on; $('who').hidden = on;
-    if (on) document.querySelectorAll('section').forEach(s => s.classList.remove('on'));
+  /* login e cadastro */
+  function tela(qual) { // 'login' | 'pendente' | 'app'
+    $('fLogin').hidden = qual !== 'login'; $('pendente').hidden = qual !== 'pendente';
+    $('nav').hidden = qual !== 'app'; $('who').hidden = qual === 'login';
+    if (qual !== 'app') document.querySelectorAll('section').forEach(s => s.classList.remove('on'));
   }
+  function modoCriar(on) {
+    criando = on;
+    $('lTit').textContent = on ? 'Criar conta' : 'Entrar';
+    $('lNomeL').hidden = !on; $('lSenha2L').hidden = !on;
+    $('lBtn').textContent = on ? 'Criar conta' : 'Entrar';
+    $('lTroca').textContent = on ? 'Já tenho conta: entrar' : 'Ainda não tenho conta: criar conta';
+    $('lSenha').autocomplete = on ? 'new-password' : 'current-password';
+    $('lMsg').innerHTML = '';
+  }
+  $('lTroca').onclick = () => modoCriar(!criando);
   $('fLogin').onsubmit = async e => {
     e.preventDefault();
-    let u = $('lUser').value.trim().toLowerCase();
-    if (!u || !$('lSenha').value) return msg('lMsg', 0, 'Informe usuário e senha.');
-    if (!u.includes('@')) u += DOMINIO;
+    const u = $('lUser').value.trim().toLowerCase(), senha = $('lSenha').value;
+    if (!/^[a-z0-9._-]{3,30}$/.test(u)) return msg('lMsg', 0, 'Usuário: de 3 a 30 letras minúsculas ou números, sem espaço nem acento.');
+    if (!senha) return msg('lMsg', 0, 'Informe a senha.');
+    const email = u + DOMINIO;
     $('lBtn').disabled = true;
-    const { error } = await sb.auth.signInWithPassword({ email: u, password: $('lSenha').value });
+    let r;
+    if (criando) {
+      const nome = $('lNome').value.trim();
+      if (!nome) { $('lBtn').disabled = false; return msg('lMsg', 0, 'Informe seu nome.'); }
+      if (senha.length < 6) { $('lBtn').disabled = false; return msg('lMsg', 0, 'A senha precisa ter pelo menos 6 caracteres.'); }
+      if (senha !== $('lSenha2').value) { $('lBtn').disabled = false; return msg('lMsg', 0, 'As senhas não são iguais.'); }
+      r = await sb.auth.signUp({ email, password: senha, options: { data: { nome } } });
+      if (!r.error && !r.data.session) r = { error: { message: 'Desligue "Confirm email" no Supabase para as contas funcionarem na hora.' } };
+    } else {
+      r = await sb.auth.signInWithPassword({ email, password: senha });
+    }
     $('lBtn').disabled = false;
-    if (error) return msg('lMsg', 0, erro(error));
-    $('lSenha').value = ''; $('lMsg').innerHTML = '';
+    if (r.error) return msg('lMsg', 0, erro(r.error));
+    $('lSenha').value = ''; $('lSenha2').value = ''; modoCriar(false);
     entrar();
   };
-  $('sair').onclick = async () => { await sb.auth.signOut(); eu = null; telaLogin(true); };
+  $('sair').onclick = async () => { await sb.auth.signOut(); eu = null; tela('login'); };
+  $('pAtualiza').onclick = () => entrar();
 
   async function entrar() {
     const { data: { user } } = await sb.auth.getUser();
-    if (!user) return telaLogin(true);
-    const { data, error } = await sb.from('equipe').select('email,nome,papel');
-    const meu = (data || []).find(p => p.email.toLowerCase() === (user.email || '').toLowerCase());
-    if (error || !meu) {
-      await sb.auth.signOut(); telaLogin(true);
-      return msg('lMsg', 0, error ? erro(error) : 'Este usuário não está na equipe. Peça ao responsável para incluí-lo.');
+    if (!user) return tela('login');
+    const { data, error } = await sb.from('equipe').select('id,usuario,nome,papel,admin').eq('id', user.id).maybeSingle();
+    if (error) { tela('login'); return msg('lMsg', 0, erro(error)); }
+    if (!data) { await sb.auth.signOut(); tela('login'); return msg('lMsg', 0, 'Conta sem cadastro na equipe. Fale com o responsável.'); }
+    eu = data;
+    $('euNome').textContent = eu.nome + ' · ' + eu.papel + (eu.admin ? ' · admin' : '');
+    const membro = eu.papel === 'Estoquista' || eu.papel === 'Comprador';
+    $('abaEquipe').hidden = !eu.admin;
+    if (!membro) {
+      tela('pendente');
+      if (eu.papel === 'Bloqueado') $('pendente').querySelector('b').textContent = 'Sua conta está bloqueada.';
+      return;
     }
-    eu = meu;
-    $('euNome').textContent = `${eu.nome} · ${eu.papel}`;
-    telaLogin(false);
+    tela('app');
     aba(eu.papel === 'Comprador' ? 'q' : 's');
     papel();
     carregar();
+    if (eu.admin) carregarEquipe();
   }
+
+  /* equipe (só administrador) */
+  const PAPEIS = ['Pendente', 'Estoquista', 'Comprador', 'Bloqueado'];
+  async function carregarEquipe() {
+    const { data, error } = await sb.from('equipe').select('id,usuario,nome,papel,admin').order('criado_em', { ascending: false });
+    if (error) return msg('tMsg', 0, erro(error));
+    const pend = data.filter(p => p.papel === 'Pendente').length;
+    $('abaEquipe').textContent = pend ? `Equipe (${pend})` : 'Equipe';
+    $('tt').innerHTML = data.map(p => `<tr><td>${esc(p.nome)}${p.admin ? ' <span class="mut">(admin)</span>' : ''}</td><td>${esc(p.usuario)}</td><td>${p.id === eu.id ? esc(p.papel) : `<select data-id="${esc(p.id)}" aria-label="Função de ${esc(p.nome)}">${PAPEIS.map(x => `<option ${x === p.papel ? 'selected' : ''}>${x}</option>`).join('')}</select>`}</td></tr>`).join('');
+  }
+  $('tt').onchange = async e => {
+    const sel = e.target.closest('select[data-id]'); if (!sel) return;
+    sel.disabled = true;
+    const { error } = await sb.rpc('definir_papel', { alvo: sel.dataset.id, novo: sel.value });
+    sel.disabled = false;
+    if (error) msg('tMsg', 0, erro(error)); else msg('tMsg', 1, 'Função atualizada.');
+    carregarEquipe();
+  };
 
   /* dados */
   async function carregar() {
@@ -168,7 +218,7 @@
     btn.disabled = true; btn.textContent = 'Enviando…';
     try {
       m.foto = await sobeFoto(blob, m.cod);
-      const { error } = await sb.from('movs').insert({ ...m, usuario_email: eu.email });
+      const { error } = await sb.from('movs').insert({ ...m, usuario_id: eu.id });
       if (error) throw error;
       msg(msgId, 1, textoOk); limpa(m.tipo); carregar();
     } catch (e) { msg(msgId, 0, erro(e)); }
@@ -206,6 +256,7 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (!window.supabase || !window.SUPABASE_URL || !window.SUPABASE_KEY) {
     aviso(window.supabase ? 'O app ainda não foi ligado ao banco de dados. Preencha o arquivo config.js.' : 'Sem internet para abrir o app.');
+    tela('login'); $('lBtn').disabled = true;
     return;
   }
   sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });

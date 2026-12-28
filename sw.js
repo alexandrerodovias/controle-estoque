@@ -1,5 +1,5 @@
 // Guarda as telas do app no celular para abrir rápido. Os dados sempre vêm da internet.
-const CACHE = 'estoque-v2';
+const CACHE = 'estoque-v3';
 const ARQUIVOS = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

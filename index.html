@@ -17,19 +17,27 @@
 <header>
  <h1>Controle de <b>estoque</b></h1>
  <div class="who" id="who" hidden><span id="euNome"></span><button class="sair" id="sair" type="button">Sair</button></div>
- <nav id="nav" hidden><button data-v="s" class="on">Saída</button><button data-v="e">Entrada</button><button data-v="q">Estoque</button><button data-v="h">Últimos</button></nav>
+ <nav id="nav" hidden><button data-v="s" class="on">Saída</button><button data-v="e">Entrada</button><button data-v="q">Estoque</button><button data-v="h">Últimos</button><button data-v="t" id="abaEquipe" hidden>Equipe</button></nav>
 </header>
 <main>
  <div id="aviso"></div>
 
  <form class="card" id="fLogin" hidden>
-  <b>Entrar</b>
-  <label>Usuário<input id="lUser" autocomplete="username" autocapitalize="none" placeholder="Ex.: estoquista1"></label>
+  <b id="lTit">Entrar</b>
+  <label id="lNomeL" hidden>Seu nome<input id="lNome" autocomplete="name" placeholder="Ex.: João da Silva"></label>
+  <label>Usuário<input id="lUser" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ex.: joao"></label>
   <label>Senha<input id="lSenha" type="password" autocomplete="current-password"></label>
+  <label id="lSenha2L" hidden>Repita a senha<input id="lSenha2" type="password" autocomplete="new-password"></label>
   <div id="lMsg"></div>
   <button class="btn" id="lBtn">Entrar</button>
-  <span class="mut">O usuário e a senha são criados pelo responsável pelo estoque.</span>
+  <button class="btn ghost" id="lTroca" type="button">Ainda não tenho conta: criar conta</button>
  </form>
+
+ <div class="card" id="pendente" hidden>
+  <b>Conta criada. Falta a aprovação.</b>
+  <span class="mut">O responsável pelo estoque precisa aprovar sua conta e definir se você é estoquista ou comprador. Depois disso, toque em Atualizar.</span>
+  <button class="btn" id="pAtualiza" type="button">Atualizar</button>
+ </div>
 
  <section id="v-s"><form class="card" id="fs">
   <label class="foto" id="fb"><input type="file" id="sFoto" accept="image/*" capture="environment"><span id="ft"><b>Tirar foto</b><br><span class="mut">Obrigatória. Toque para abrir a câmera.</span></span></label>
@@ -64,6 +72,12 @@
   <p class="mut" style="margin:0">Os 30 registros mais recentes. Toque em "ver" para abrir a foto. O histórico completo fica no painel do Supabase.</p>
   <table><thead><tr><th>Data</th><th>Mov.</th><th>Item</th><th class="r">Qtd.</th><th>Quem</th><th>Foto</th></tr></thead><tbody id="th"></tbody></table>
   <button class="btn ghost" id="recarregar" type="button">Atualizar</button>
+ </div></section>
+ <section id="v-t"><div class="card">
+  <b>Equipe</b>
+  <span class="mut">Quem cria conta no app aparece aqui como Pendente. Escolha Estoquista ou Comprador para liberar o acesso, ou Bloqueado para tirar.</span>
+  <div id="tMsg"></div>
+  <table><thead><tr><th>Nome</th><th>Usuário</th><th>Função</th></tr></thead><tbody id="tt"></tbody></table>
  </div></section>
 </main>
 <dialog id="dFoto"><img id="dImg" alt="Foto da retirada"><button class="btn ghost" id="dX" type="button">Fechar</button></dialog>
